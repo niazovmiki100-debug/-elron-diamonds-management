@@ -242,4 +242,102 @@ router.put('/:id', async (req, res) => {
   }
 })
 
+// Return stones from worker (Step 5)
+router.post('/:id/return-from-worker', async (req, res) => {
+  try {
+    const { workerId, actualWeight, workDuration, qualityNotes, paymentAmount } = req.body
+    const stone = await Stone.findById(req.params.id)
+    
+    if (!stone) {
+      return res.status(404).json({ error: 'Stone not found' })
+    }
+
+    if (!stone.assignedWorker || stone.assignedWorker.toString() !== workerId) {
+      return res.status(400).json({ error: 'Stone is not assigned to this worker' })
+    }
+
+    // Update stone status and weight
+    stone.status = 'returned_from_worker'
+    if (actualWeight) {
+      stone.currentWeight = actualWeight
+    }
+    
+    // Add to work history
+    if (!stone.workHistory) {
+      stone.workHistory = []
+    }
+    
+    stone.workHistory.push({
+      worker: workerId,
+      stage: stone.currentStage,
+      startedAt: stone.assignedAt,
+      completedAt: new Date(),
+      duration: workDuration,
+      weightBefore: stone.originalWeight,
+      weightAfter: actualWeight || stone.currentWeight,
+      qualityNotes,
+      paymentAmount
+    })
+
+    // Clear current assignment
+    const previousWorker = stone.assignedWorker
+    stone.assignedWorker = null
+    stone.currentStage = null
+    
+    await stone.save()
+
+    // Credit the worker
+    const Worker = mongoose.model('Worker')
+    const worker = await Worker.findById(workerId)
+    if (worker && paymentAmount) {
+      worker.performance.totalStonesProcessed += 1
+      worker.performance.totalCaratsProcessed += (actualWeight || stone.currentWeight)
+      await worker.save()
+    }
+
+    res.json({
+      message: 'Stone returned successfully',
+      stone,
+      workerCredited: paymentAmount || 0
+    })
+  } catch (error) {
+    console.error('Return stone error:', error)
+    res.status(500).json({ error: 'Failed to return stone from worker' })
+  }
+})
+
+// Scan barcode to return stone (Step 5)
+router.post('/scan/return', async (req, res) => {
+  try {
+    const { barcode, workerId } = req.body
+    
+    // Find stone by barcode (serial number)
+    const stone = await Stone.findOne({ serialNumber: barcode })
+      .populate('assignedWorker')
+    
+    if (!stone) {
+      return res.status(404).json({ error: 'Stone not found with this barcode' })
+    }
+
+    if (!stone.assignedWorker) {
+      return res.status(400).json({ error: 'Stone is not assigned to any worker' })
+    }
+
+    if (stone.assignedWorker._id.toString() !== workerId) {
+      return res.status(400).json({ 
+        error: 'Stone is assigned to a different worker',
+        assignedTo: stone.assignedWorker.personalInfo.firstName + ' ' + stone.assignedWorker.personalInfo.lastName
+      })
+    }
+
+    res.json({
+      stone,
+      canReturn: true
+    })
+  } catch (error) {
+    console.error('Scan return error:', error)
+    res.status(500).json({ error: 'Failed to scan barcode' })
+  }
+})
+
 export default router

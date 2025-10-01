@@ -1,0 +1,28 @@
+<svg width="200" height="80" viewBox="0 0 200 80" xmlns="http://www.w3.org/2000/svg">
+  <!-- Diamond Shape -->
+  <g transform="translate(25, 15)">
+    <!-- Top triangle -->
+    <polygon points="15,0 0,15 30,15" fill="#3B82F6" opacity="0.9"/>
+    <!-- Bottom triangle -->
+    <polygon points="0,15 15,35 30,15" fill="#1E40AF" opacity="0.95"/>
+    <!-- Side facets -->
+    <polygon points="0,15 15,35 15,0" fill="#60A5FA" opacity="0.7"/>
+    <polygon points="30,15 15,35 15,0" fill="#2563EB" opacity="0.8"/>
+  </g>
+  
+  <!-- Company Name in Hebrew -->
+  <text x="65" y="32" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#1E293B">
+    יהלומי אלרון
+  </text>
+  
+  <!-- English Subtitle -->
+  <text x="65" y="50" font-family="Arial, sans-serif" font-size="11" fill="#64748B">
+    ELRON DIAMONDS
+  </text>
+  
+  <!-- Tagline -->
+  <text x="65" y="65" font-family="Arial, sans-serif" font-size="9" fill="#94A3B8">
+    מערכת ניהול יהלומים מתקדמת
+  </text>
+</svg>
+

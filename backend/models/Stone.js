@@ -159,15 +159,76 @@ const stoneSchema = new mongoose.Schema({
       'new',
       'pre_work_entered',
       'in_production',
+      'assigned_to_worker',
+      'returned_from_worker',
       'post_work_entered',
       'gia_pending',
       'comparison_pending',
       'comparison_completed',
       'finished',
       'requires_approval',
-      'appealed'
+      'appealed',
+      'rework_needed'
     ],
     default: 'new'
+  },
+  
+  // Worker assignment (Step 4-5)
+  assignedWorker: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Worker'
+  },
+  currentStage: {
+    type: String,
+    enum: [
+      'cutting_opening',
+      'cutting_closing',
+      'roundish_polishing',
+      'brilliant',
+      'closing',
+      'cooking',
+      'model_polishing',
+      'opening',
+      'contour'
+    ]
+  },
+  assignedAt: Date,
+  
+  // Work history (Step 5, 7, 9)
+  workHistory: [{
+    worker: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Worker'
+    },
+    stage: String,
+    startedAt: Date,
+    completedAt: Date,
+    duration: Number, // in hours
+    weightBefore: Number,
+    weightAfter: Number,
+    qualityNotes: String,
+    paymentAmount: Number
+  }],
+  
+  // Special stone flags (Step 23, 32)
+  specialFlags: {
+    isRare: {
+      type: Boolean,
+      default: false
+    },
+    isExpensive: {
+      type: Boolean,
+      default: false
+    },
+    requiresCarefulHandling: {
+      type: Boolean,
+      default: false
+    },
+    hasInternalStress: {
+      type: Boolean,
+      default: false
+    },
+    customWorkflow: String
   },
   
   // Barcode data

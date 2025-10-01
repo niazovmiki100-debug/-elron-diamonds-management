@@ -11,8 +11,11 @@ import {
   ScanBarcode,
   Factory,
   Menu,
-  X
+  X,
+  CheckCircle2,
+  AlertTriangle
 } from 'lucide-react'
+import NotificationCenter from '../Notifications/NotificationCenter'
 
 const Layout = ({ children }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -22,12 +25,15 @@ const Layout = ({ children }) => {
     { name: 'דשבורד', href: '/', icon: Home },
     { name: 'ייבוא אבנים', href: '/stones/import', icon: Database },
     { name: 'ניהול אבנים', href: '/stones/manage', icon: Gem },
-    { name: 'ניהול פועלים', href: '/workers', icon: Users },
-    { name: 'תהליכי ייצור', href: '/process', icon: Factory },
+        { name: 'ניהול פועלים', href: '/workers', icon: Users },
+        { name: 'החזרת אבנים', href: '/workers/return', icon: CheckCircle2 },
+        { name: 'תהליכי ייצור', href: '/process', icon: Factory },
     { name: 'ניהול איכות', href: '/quality', icon: Settings },
     { name: 'גמולוגיה', href: '/gemology/comparison', icon: BarChart3 },
     { name: 'העלאת GIA', href: '/gemology/upload', icon: ScanBarcode },
     { name: 'תעודות משלוח', href: '/delivery', icon: Gem },
+    { name: 'דוחות', href: '/reports', icon: BarChart3 },
+    { name: 'תיקונים', href: '/rework', icon: AlertTriangle },
   ]
 
   const isActive = (path) => location.pathname === path
@@ -38,11 +44,7 @@ const Layout = ({ children }) => {
       <div className="hidden lg:flex lg:w-64 lg:flex-col">
         <div className="flex flex-col flex-grow bg-diamond-800 pt-5 pb-4 overflow-y-auto">
           <div className="flex items-center flex-shrink-0 px-4">
-            <Gem className="h-8 w-8 text-white" />
-            <div className="mr-3">
-              <h1 className="text-white text-xl font-bold">יהלומי אלרון</h1>
-              <p className="text-diamond-200 text-sm">מערכת ניהול מתקדמת</p>
-            </div>
+            <img src="/logo.svg" alt="יהלומי אלרון - Elron Diamonds" className="h-16 w-auto" />
           </div>
           <nav className="mt-8 flex-1 flex flex-col space-y-2 px-4">
             {navigation.map((item) => {
@@ -75,10 +77,7 @@ const Layout = ({ children }) => {
               <div className="h-full bg-diamond-800 shadow-xl">
                 <div className="flex items-center justify-between p-4">
                   <div className="flex items-center">
-                    <Gem className="h-8 w-8 text-white" />
-                    <div className="mr-3">
-                      <h1 className="text-white text-xl font-bold">יהלומי אלרון</h1>
-                    </div>
+                    <img src="/logo.svg" alt="יהלומי אלרון" className="h-14" />
                   </div>
                   <button
                     onClick={() => setSidebarOpen(false)}
@@ -130,6 +129,7 @@ const Layout = ({ children }) => {
               </h1>
             </div>
             <div className="flex items-center space-x-4 space-x-reverse">
+              <NotificationCenter />
               <div className="text-right">
                 <p className="text-sm font-medium text-gray-900">מנהל מערכת</p>
                 <p className="text-sm text-gray-500">יהלומי אלרון בע״מ</p>
