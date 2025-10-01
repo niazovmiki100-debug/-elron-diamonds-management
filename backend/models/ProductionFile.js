@@ -4,29 +4,33 @@ const productionFileSchema = new mongoose.Schema({
   fileNumber: {
     type: String,
     required: true,
-    unique: true
+    unique: true,
+    trim: true
   },
   description: {
     type: String,
     default: ''
   },
+  customerName: {
+    type: String,
+    trim: true
+  },
   status: {
     type: String,
-    enum: ['active', 'completed', 'archived'],
+    enum: ['active', 'paused', 'completed', 'archived'],
     default: 'active'
+  },
+  expectedStones: {
+    type: Number,
+    default: 0
   },
   createdBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User'
   },
-  createdAt: {
-    type: Date,
-    default: Date.now
-  },
-  updatedAt: {
-    type: Date,
-    default: Date.now
-  }
+  completedAt: Date,
+  archivedAt: Date,
+  finalNotes: String
 }, {
   timestamps: true
 })

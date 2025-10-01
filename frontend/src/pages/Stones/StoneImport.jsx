@@ -1,13 +1,44 @@
 
-import React, { useState } from 'react'
-import { Upload, Copy, CheckCircle2, AlertCircle } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
+import { Upload, Copy, CheckCircle2, AlertCircle, FolderPlus } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 const StoneImport = () => {
   const [pastedData, setPastedData] = useState('')
   const [importedStones, setImportedStones] = useState([])
   const [errors, setErrors] = useState([])
   const [isLoading, setIsLoading] = useState(false)
-  const [activeProductionFile, setActiveProductionFile] = useState('')
+  const [activeProductionFile, setActiveProductionFile] = useState(null)
+  const [availableFiles, setAvailableFiles] = useState([])
+
+  useEffect(() => {
+    fetchActiveFile()
+    fetchAllFiles()
+  }, [])
+
+  const fetchActiveFile = async () => {
+    try {
+      const response = await fetch('/api/production-files/active/current')
+      const data = await response.json()
+      if (response.ok) {
+        setActiveProductionFile(data.file)
+      }
+    } catch (error) {
+      console.error('No active file found')
+    }
+  }
+
+  const fetchAllFiles = async () => {
+    try {
+      const response = await fetch('/api/production-files?status=active')
+      const data = await response.json()
+      if (response.ok) {
+        setAvailableFiles(data.files || [])
+      }
+    } catch (error) {
+      console.error('Failed to fetch files')
+    }
+  }
 
   const handlePaste = (e) => {
     const pasteData = e.clipboardData.getData('text')
@@ -61,7 +92,7 @@ const StoneImport = () => {
 
   const handleImport = async () => {
     if (!activeProductionFile) {
-      setErrors(['חובה לבחור תיק ייצור פעיל לפני הייבוא'])
+      setErrors(['⚠️ חובה לפתוח תיק ייצור פעיל לפני ייבוא אבנים!'])
       return
     }
 
@@ -71,6 +102,8 @@ const StoneImport = () => {
     }
 
     setIsLoading(true)
+    setErrors([])
+    
     try {
       const response = await fetch('/api/stones/import', {
         method: 'POST',
@@ -78,8 +111,11 @@ const StoneImport = () => {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          productionFileId: activeProductionFile,
-          stones: importedStones
+          productionFileId: activeProductionFile._id,
+          stones: importedStones.map(stone => ({
+            ...stone,
+            shape: stone.shape || 'Round' // Default shape
+          }))
         }),
       })
 
@@ -89,7 +125,7 @@ const StoneImport = () => {
         setImportedStones([])
         setPastedData('')
         setErrors([])
-        alert(`יובאו בהצלחה ${result.importedCount} אבנים`)
+        alert(`✅ יובאו בהצלחה ${result.importedCount} אבנים לתיק ${activeProductionFile.fileNumber}!`)
       } else {
         setErrors([result.error || 'שגיאה בייבוא האבנים'])
       }
@@ -119,17 +155,53 @@ const StoneImport = () => {
           <label className="block text-sm font-medium text-gray-700 mb-2">
             תיק ייצור פעיל *
           </label>
-          <select
-            value={activeProductionFile}
-            onChange={(e) => setActiveProductionFile(e.target.value)}
-            className="input-field"
-            required
-          >
-            <option value="">בחר תיק ייצור</option>
-            <option value="prod-001">תיק ייצור #001</option>
-            <option value="prod-002">תיק ייצור #002</option>
-            <option value="prod-003">תיק ייצור #003</option>
-          </select>
+          {activeProductionFile ? (
+            <div className="bg-green-50 border-2 border-green-300 rounded-lg p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="flex items-center space-x-2 space-x-reverse">
+                    <CheckCircle2 className="h-5 w-5 text-green-600" />
+                    <span className="font-semibold text-green-900">
+                      {activeProductionFile.fileNumber}
+                    </span>
+                    <span className="px-2 py-1 bg-green-100 text-green-800 text-xs rounded">
+                      פעיל
+                    </span>
+                  </div>
+                  {activeProductionFile.description && (
+                    <p className="text-sm text-green-700 mt-1">{activeProductionFile.description}</p>
+                  )}
+                  <p className="text-xs text-green-600 mt-1">
+                    {activeProductionFile.stoneCount || 0} אבנים בתיק
+                  </p>
+                </div>
+                <Link to="/production-files" className="text-sm text-green-700 hover:text-green-800">
+                  החלף תיק
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <div className="bg-red-50 border-2 border-red-300 rounded-lg p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2 space-x-reverse">
+                  <AlertCircle className="h-5 w-5 text-red-600" />
+                  <span className="font-semibold text-red-900">
+                    אין תיק ייצור פעיל
+                  </span>
+                </div>
+                <Link
+                  to="/production-files"
+                  className="btn-primary text-sm"
+                >
+                  <FolderPlus className="h-4 w-4 ml-1" />
+                  צור תיק חדש
+                </Link>
+              </div>
+              <p className="text-sm text-red-700 mt-2">
+                לא ניתן לייבא אבנים ללא תיק ייצור פעיל. יש ליצור תיק חדש או להפעיל תיק קיים.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* אזור הדבקה */}
@@ -207,10 +279,11 @@ const StoneImport = () => {
           <div className="flex space-x-3 space-x-reverse">
             <button
               onClick={handleImport}
-              disabled={!activeProductionFile || importedStones.length === 0 || isLoading}
+              disabled={!activeProductionFile || importedStones.length === 0 || isLoading || errors.length > 0}
               className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+              title={!activeProductionFile ? 'חובה לפתוח תיק ייצור לפני ייבוא' : ''}
             >
-              {isLoading ? 'מייבוא...' : `ייבא ${importedStones.length} אבנים`}
+              {isLoading ? 'מייבא...' : `ייבא ${importedStones.length} אבנים לתיק ${activeProductionFile?.fileNumber || ''}`}
             </button>
             <button
               onClick={clearData}

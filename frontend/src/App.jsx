@@ -18,6 +18,7 @@ import BackupManagement from './pages/Backup/BackupManagement'
 import ReportsCenter from './pages/Reports/ReportsCenter'
 import Login from './pages/Auth/Login'
 import ReworkManagement from './pages/Quality/ReworkManagement'
+import ProductionFileManagement from './pages/ProductionFiles/ProductionFileManagement'
 
 function App() {
   return (
@@ -48,6 +49,7 @@ function App() {
             <Route path="/backup" element={<BackupManagement />} />
             <Route path="/reports" element={<ReportsCenter />} />
             <Route path="/rework" element={<ReworkManagement />} />
+            <Route path="/production-files" element={<ProductionFileManagement />} />
             <Route path="/login" element={<Login />} />
           </Routes>
         </AnimatePresence>

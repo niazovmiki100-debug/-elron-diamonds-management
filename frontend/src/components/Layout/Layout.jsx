@@ -13,7 +13,8 @@ import {
   Menu,
   X,
   CheckCircle2,
-  AlertTriangle
+  AlertTriangle,
+  Folder
 } from 'lucide-react'
 import NotificationCenter from '../Notifications/NotificationCenter'
 
@@ -23,6 +24,7 @@ const Layout = ({ children }) => {
 
   const navigation = [
     { name: 'דשבורד', href: '/', icon: Home },
+    { name: 'תיקי ייצור', href: '/production-files', icon: Folder },
     { name: 'ייבוא אבנים', href: '/stones/import', icon: Database },
     { name: 'ניהול אבנים', href: '/stones/manage', icon: Gem },
         { name: 'ניהול פועלים', href: '/workers', icon: Users },

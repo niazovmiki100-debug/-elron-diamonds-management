@@ -16,6 +16,7 @@ import gemologyRoutes from './routes/gemology.js'
 import qualityRoutes from './routes/quality.js'
 import notificationRoutes from './routes/notifications.js'
 import authRoutes from './routes/auth.js'
+import productionFileRoutes from './routes/productionFiles.js'
 
 // Load environment variables
 dotenv.config()
@@ -57,6 +58,7 @@ app.use('/api/gemology', gemologyRoutes)
 app.use('/api/quality', qualityRoutes)
 app.use('/api/notifications', notificationRoutes)
 app.use('/api/auth', authRoutes)
+app.use('/api/production-files', productionFileRoutes)
 
 // Health check
 app.get('/api/health', (req, res) => {
