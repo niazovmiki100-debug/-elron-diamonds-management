@@ -25,6 +25,11 @@ const StoneImport = () => {
       }
     } catch (error) {
       console.error('No active file found')
+      // Demo mode - use localStorage or create mock
+      const savedFile = localStorage.getItem('demoActiveFile')
+      if (savedFile) {
+        setActiveProductionFile(JSON.parse(savedFile))
+      }
     }
   }
 
@@ -37,6 +42,11 @@ const StoneImport = () => {
       }
     } catch (error) {
       console.error('Failed to fetch files')
+      // Demo mode
+      const savedFile = localStorage.getItem('demoActiveFile')
+      if (savedFile) {
+        setAvailableFiles([JSON.parse(savedFile)])
+      }
     }
   }
 

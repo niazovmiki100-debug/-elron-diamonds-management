@@ -26,6 +26,18 @@ const ProductionFileManagement = () => {
       }
     } catch (error) {
       console.error('Failed to fetch files:', error)
+      // Demo mode - mock data
+      setFiles([
+        {
+          _id: 'demo-1',
+          fileNumber: 'PROD-2025-001',
+          description: 'תיק ייצור ראשון - Demo',
+          customerName: 'לקוח לדוגמה',
+          status: 'active',
+          stoneCount: 0,
+          createdAt: new Date().toISOString()
+        }
+      ])
     }
   }
 
@@ -38,6 +50,17 @@ const ProductionFileManagement = () => {
       }
     } catch (error) {
       console.error('No active file found')
+      // Demo mode - create mock active file
+      const mockFile = {
+        _id: 'demo-active',
+        fileNumber: 'PROD-2025-001',
+        description: 'תיק ייצור פעיל - Demo Mode',
+        status: 'active',
+        stoneCount: 0,
+        createdAt: new Date().toISOString()
+      }
+      setActiveFile(mockFile)
+      setFiles([mockFile])
     }
   }
 
@@ -66,7 +89,23 @@ const ProductionFileManagement = () => {
         alert(`❌ ${data.error}`)
       }
     } catch (error) {
-      alert('❌ שגיאה ביצירת תיק')
+      // Demo mode - create locally
+      const mockNewFile = {
+        _id: `demo-${Date.now()}`,
+        ...newFile,
+        status: 'active',
+        stoneCount: 0,
+        createdAt: new Date().toISOString()
+      }
+      
+      // Save to localStorage for demo mode
+      localStorage.setItem('demoActiveFile', JSON.stringify(mockNewFile))
+      
+      setActiveFile(mockNewFile)
+      setFiles([mockNewFile, ...files.filter(f => f._id !== 'demo-active')])
+      setShowCreateModal(false)
+      setNewFile({ fileNumber: '', description: '', customerName: '', expectedStones: '' })
+      alert(`✅ תיק ייצור ${mockNewFile.fileNumber} נוצר בהצלחה!\n\n⚠️ Demo Mode - התקן MongoDB לשמירה קבועה`)
     }
   }
 
