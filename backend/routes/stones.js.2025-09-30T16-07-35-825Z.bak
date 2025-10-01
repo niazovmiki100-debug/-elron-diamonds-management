@@ -1,0 +1,180 @@
+
+import express from 'express'
+import Stone from '../models/Stone.js'
+import ProductionFile from '../models/ProductionFile.js'
+import { importFromExcel } from '../services/excelImport.js'
+
+const router = express.Router()
+
+// Import stones from Excel
+router.post('/import', async (req, res) => {
+  try {
+    const { productionFileId, excelData } = req.body
+
+    // Verify production file exists
+    const productionFile = await ProductionFile.findById(productionFileId)
+    if (!productionFile) {
+      return res.status(404).json({ error: 'Production file not found' })
+    }
+
+    // Import stones from Excel data
+    const result = await importFromExcel(productionFileId, excelData)
+
+    res.json({
+      message: 'Stones imported successfully',
+      importedCount: result.importedCount,
+      errors: result.errors
+    })
+  } catch (error) {
+    console.error('Import error:', error)
+    res.status(500).json({ error: 'Failed to import stones' })
+  }
+})
+
+// Get all stones with filtering and pagination
+router.get('/', async (req, res) => {
+  try {
+    const {
+      page = 1,
+      limit = 50,
+      status,
+      productionFile,
+      shape,
+      worker
+    } = req.query
+
+    const filter = {}
+    if (status) filter.status = status
+    if (productionFile) filter.productionFile = productionFile
+    if (shape) filter.shape = shape
+    if (worker) filter.assignedWorker = worker
+
+    const stones = await Stone.find(filter)
+      .populate('productionFile')
+      .populate('assignedWorker')
+      .populate('parentStone')
+      .sort({ updatedAt: -1 })
+      .limit(limit * 1)
+      .skip((page - 1) * limit)
+
+    const total = await Stone.countDocuments(filter)
+
+    res.json({
+      stones,
+      totalPages: Math.ceil(total / limit),
+      currentPage: page,
+      total
+    })
+  } catch (error) {
+    console.error('Get stones error:', error)
+    res.status(500).json({ error: 'Failed to fetch stones' })
+  }
+})
+
+// Get single stone
+router.get('/:id', async (req, res) => {
+  try {
+    const stone = await Stone.findById(req.params.id)
+      .populate('productionFile')
+      .populate('assignedWorker')
+      .populate('parentStone')
+      .populate('childStones')
+
+    if (!stone) {
+      return res.status(404).json({ error: 'Stone not found' })
+    }
+
+    res.json(stone)
+  } catch (error) {
+    console.error('Get stone error:', error)
+    res.status(500).json({ error: 'Failed to fetch stone' })
+  }
+})
+
+// Update stone
+router.put('/:id', async (req, res) => {
+  try {
+    const stone = await Stone.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true, runValidators: true }
+    ).populate('productionFile').populate('assignedWorker')
+
+    if (!stone) {
+      return res.status(404).json({ error: 'Stone not found' })
+    }
+
+    res.json(stone)
+  } catch (error) {
+    console.error('Update stone error:', error)
+    res.status(500).json({ error: 'Failed to update stone' })
+  }
+})
+
+// Split stone into multiple stones
+router.post('/:id/split', async (req, res) => {
+  try {
+    const { newStones } = req.body
+    const parentStone = await Stone.findById(req.params.id)
+
+    if (!parentStone) {
+      return res.status(404).json({ error: 'Parent stone not found' })
+    }
+
+    // Create new stones
+    const createdStones = await Promise.all(
+      newStones.map(async (newStone, index) => {
+        const stone = new Stone({
+          ...newStone,
+          productionFile: parentStone.productionFile,
+          parentStone: parentStone._id,
+          serialNumber: `${parentStone.serialNumber}${String.fromCharCode(97 + index)}` // a, b, c, ...
+        })
+        return await stone.save()
+      })
+    )
+
+    // Update parent stone with child references
+    parentStone.childStones = createdStones.map(stone => stone._id)
+    parentStone.currentWeight = req.body.parentNewWeight || parentStone.currentWeight
+    await parentStone.save()
+
+    res.json({
+      message: 'Stone split successfully',
+      parentStone,
+      newStones: createdStones
+    })
+  } catch (error) {
+    console.error('Split stone error:', error)
+    res.status(500).json({ error: 'Failed to split stone' })
+  }
+})
+
+// Get stone history
+router.get('/:id/history', async (req, res) => {
+  try {
+    // This would typically come from a separate History model
+    const stone = await Stone.findById(req.params.id)
+      .populate('qualityIssues.detectedBy')
+    
+    if (!stone) {
+      return res.status(404).json({ error: 'Stone not found' })
+    }
+
+    // For now, return basic history from the stone document
+    const history = [
+      {
+        action: 'created',
+        timestamp: stone.importedAt,
+        description: 'Stone imported into system'
+      }
+    ]
+
+    res.json(history)
+  } catch (error) {
+    console.error('Get stone history error:', error)
+    res.status(500).json({ error: 'Failed to fetch stone history' })
+  }
+})
+
+export default router

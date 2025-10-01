@@ -1,0 +1,157 @@
+
+import mongoose from 'mongoose'
+
+const stoneSchema = new mongoose.Schema({
+  // Basic identification
+  serialNumber: {
+    type: String,
+    required: true,
+    unique: true,
+    trim: true
+  },
+  originalWeight: {
+    type: Number,
+    required: true,
+    min: 0
+  },
+  currentWeight: {
+    type: Number,
+    min: 0
+  },
+  
+  // Production file reference
+  productionFile: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'ProductionFile',
+    required: true
+  },
+  
+  // Stone characteristics
+  shape: {
+    type: String,
+    enum: ['Round', 'Princess', 'Emerald', 'Oval', 'Cushion', 'Radiant', 'Pear', 'Marquise', 'Other'],
+    required: true
+  },
+  
+  // Gemological data
+  color: {
+    type: String,
+    enum: ['D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N-Z']
+  },
+  clarity: {
+    type: String,
+    enum: ['IF', 'VVS1', 'VVS2', 'VS1', 'VS2', 'SI1', 'SI2', 'I1', 'I2', 'I3']
+  },
+  cutGrade: {
+    type: String,
+    enum: ['Excellent', 'Very Good', 'Good', 'Fair', 'Poor']
+  },
+  
+  // Status tracking
+  status: {
+    type: String,
+    enum: [
+      'new',
+      'assigned_to_worker',
+      'in_progress',
+      'returned_from_worker',
+      'moved_to_next_stage',
+      'finished',
+      'damaged',
+      'requires_check',
+      'sent_to_gia',
+      'archived'
+    ],
+    default: 'new'
+  },
+  
+  // Special flags
+  isSpecial: {
+    type: Boolean,
+    default: false
+  },
+  hasInternalStress: {
+    type: Boolean,
+    default: false
+  },
+  isDamaged: {
+    type: Boolean,
+    default: false
+  },
+  
+  // Process tracking
+  currentStage: {
+    type: String,
+    enum: [
+      'cutting_opening',
+      'cutting_closing',
+      'roundish_polishing',
+      'brilliant',
+      'closing',
+      'cooking',
+      'model_polishing',
+      'opening',
+      'contour'
+    ]
+  },
+  assignedWorker: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Worker'
+  },
+  
+  // Parent-child relationship for split stones
+  parentStone: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Stone'
+  },
+  childStones: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Stone'
+  }],
+  
+  // Timestamps
+  importedAt: {
+    type: Date,
+    default: Date.now
+  },
+  updatedAt: {
+    type: Date,
+    default: Date.now
+  },
+  finishedAt: Date,
+  
+  // Additional metadata
+  notes: String,
+  qualityIssues: [{
+    description: String,
+    detectedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User'
+    },
+    detectedAt: {
+      type: Date,
+      default: Date.now
+    },
+    resolved: {
+      type: Boolean,
+      default: false
+    }
+  }]
+}, {
+  timestamps: true
+})
+
+// Update the updatedAt field before saving
+stoneSchema.pre('save', function(next) {
+  this.updatedAt = Date.now()
+  next()
+})
+
+// Index for better query performance
+stoneSchema.index({ serialNumber: 1 })
+stoneSchema.index({ productionFile: 1 })
+stoneSchema.index({ status: 1 })
+stoneSchema.index({ assignedWorker: 1 })
+stoneSchema.index({ currentStage: 1 })
+
+export default mongoose.model('Stone', stoneSchema)

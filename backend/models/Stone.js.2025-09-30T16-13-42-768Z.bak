@@ -1,0 +1,160 @@
+
+import mongoose from 'mongoose'
+
+const stoneSchema = new mongoose.Schema({
+  // Basic identification
+  serialNumber: {
+    type: String,
+    required: true,
+    unique: true,
+    trim: true
+  },
+  originalWeight: {
+    type: Number,
+    required: true,
+    min: 0
+  },
+  currentWeight: {
+    type: Number,
+    min: 0
+  },
+  
+  // Barcode data
+  barcode: {
+    qrCode: String,  // Base64 QR code image
+    code128: String, // Base64 CODE128 image
+    generatedAt: {
+      type: Date,
+      default: Date.now
+    }
+  },
+  
+  // Production file reference
+  productionFile: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'ProductionFile',
+    required: true
+  },
+  
+  // Stone characteristics
+  shape: {
+    type: String,
+    enum: ['Round', 'Princess', 'Emerald', 'Oval', 'Cushion', 'Radiant', 'Pear', 'Marquise', 'Other'],
+    required: true
+  },
+  
+  // Status tracking
+  status: {
+    type: String,
+    enum: [
+      'new',
+      'assigned_to_worker',
+      'in_progress',
+      'returned_from_worker', 
+      'moved_to_next_stage',
+      'finished',
+      'damaged',
+      'requires_check',
+      'sent_to_gia',
+      'archived'
+    ],
+    default: 'new'
+  },
+  
+  // Process tracking
+  currentStage: {
+    type: String,
+    enum: [
+      'cutting_opening',
+      'cutting_closing', 
+      'roundish_polishing',
+      'brilliant',
+      'closing',
+      'cooking',
+      'model_polishing',
+      'opening',
+      'contour'
+    ]
+  },
+  assignedWorker: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Worker'
+  },
+  
+  // Parent-child relationship for split stones - WITHOUT weight restrictions
+  parentStone: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Stone'
+  },
+  childStones: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Stone'
+  }],
+  splitData: {
+    splitAt: Date,
+    originalWeightBeforeSplit: Number,
+    totalWeightAfterSplit: Number, // Can be different from original (includes loss)
+    notes: String
+  },
+  
+  // Timestamps
+  importedAt: {
+    type: Date,
+    default: Date.now
+  },
+  updatedAt: {
+    type: Date,
+    default: Date.now
+  },
+  finishedAt: Date,
+  
+  // Additional metadata
+  notes: String,
+  qualityIssues: [{
+    description: String,
+    detectedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User'
+    },
+    detectedAt: {
+      type: Date,
+      default: Date.now
+    },
+    resolved: {
+      type: Boolean,
+      default: false
+    }
+  }]
+}, {
+  timestamps: true
+})
+
+// Middleware to generate barcode when stone is created
+stoneSchema.pre('save', async function(next) {
+  if (this.isNew) {
+    try {
+      const barcodeService = (await import('./services/barcodeService.js')).default
+      const barcodes = await barcodeService.generateBarcodes(this.serialNumber)
+      this.barcode = {
+        qrCode: barcodes.qrCode,
+        code128: barcodes.code128,
+        generatedAt: new Date()
+      }
+    } catch (error) {
+      console.error('Failed to generate barcode:', error)
+      // Continue without barcode - it can be generated later
+    }
+  }
+  
+  this.updatedAt = Date.now()
+  next()
+})
+
+// Index for better query performance
+stoneSchema.index({ serialNumber: 1 })
+stoneSchema.index({ productionFile: 1 })
+stoneSchema.index({ status: 1 })
+stoneSchema.index({ assignedWorker: 1 })
+stoneSchema.index({ currentStage: 1 })
+
+export default mongoose.model('Stone', stoneSchema)
