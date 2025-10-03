@@ -115,21 +115,26 @@ const StoneImport = () => {
     setErrors([])
     
     try {
+      const requestData = {
+        productionFileId: activeProductionFile._id,
+        stones: importedStones.map(stone => ({
+          ...stone,
+          shape: stone.shape || 'Round' // Default shape
+        }))
+      }
+      
+      console.log('Sending import request:', requestData)
+      
       const response = await fetch('/api/stones/import', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          productionFileId: activeProductionFile._id,
-          stones: importedStones.map(stone => ({
-            ...stone,
-            shape: stone.shape || 'Round' // Default shape
-          }))
-        }),
+        body: JSON.stringify(requestData),
       })
 
       const result = await response.json()
+      console.log('Import response:', result)
 
       if (response.ok) {
         setImportedStones([])
@@ -140,7 +145,8 @@ const StoneImport = () => {
         setErrors([result.error || 'שגיאה בייבוא האבנים'])
       }
     } catch (error) {
-      setErrors(['שגיאה בחיבור לשרת'])
+      console.error('Import error:', error)
+      setErrors(['שגיאה בחיבור לשרת: ' + error.message])
     } finally {
       setIsLoading(false)
     }

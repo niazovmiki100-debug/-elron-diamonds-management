@@ -181,9 +181,6 @@ router.get('/', async (req, res) => {
 
     const stones = await Stone.find(filter)
       .populate('productionFile')
-      .populate('assignedWorker')
-      .populate('parentStone')
-      .populate('childStones')
       .sort({ updatedAt: -1 })
       .limit(limit * 1)
       .skip((page - 1) * limit)
@@ -207,9 +204,6 @@ router.get('/:id', async (req, res) => {
   try {
     const stone = await Stone.findById(req.params.id)
       .populate('productionFile')
-      .populate('assignedWorker')
-      .populate('parentStone')
-      .populate('childStones')
 
     if (!stone) {
       return res.status(404).json({ error: 'Stone not found' })

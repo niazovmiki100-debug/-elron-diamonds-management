@@ -70,6 +70,18 @@ const stoneSchema = new mongoose.Schema({
     trim: true
   },
   
+  // Weight information
+  originalWeight: {
+    type: Number,
+    required: true,
+    min: 0
+  },
+  currentWeight: {
+    type: Number,
+    required: true,
+    min: 0
+  },
+  
   // Three versions of gemology data
   gemologyData: {
     preWork: gemologyDataSchema,    // Forecast before production
